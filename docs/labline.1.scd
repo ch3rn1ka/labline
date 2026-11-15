@@ -13,10 +13,6 @@ labline - a dead-simple status panel for labwc
 labline is a status panel for labwc, similar to that of dwm. Works well
 with other wlroots compositors that have static workspaces.
 
-That being said, an effort was made not to stray from labwc in terms of
-supported protocols and core design, so 100% compatibility with other
-compositors is not guaranteed.
-
 # OPTIONS
 
 *-h, --help*
