@@ -31,6 +31,7 @@ subdir('src')
 
 labline_deps = [
     wayland_client,
+    wayland_protos,
     cairo,
     pangocairo,
     protocols
