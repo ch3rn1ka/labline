@@ -44,15 +44,10 @@ main(int argc, char **argv)
 			if (ret == -1 && errno == EINTR) {
 				continue;
 			}
-			break;
+			return 1;
 		}
 
 		/* Events from the Wayland fd */
-		if (fds[1].revents & (POLLHUP | POLLERR)) {
-			wl_display_cancel_read(state->display);
-			die("Failed to get events from Wayland fd");
-		}
-
 		if (fds[1].revents & POLLIN) {
 			if (wl_display_read_events(state->display) == -1) {
 				die("Couldn't read events from display");
@@ -62,6 +57,11 @@ main(int argc, char **argv)
 			}
 		} else {
 			wl_display_cancel_read(state->display);
+		}
+
+		if (fds[1].revents & (POLLHUP | POLLERR)) {
+			wl_display_cancel_read(state->display);
+			die("Failed to get events from Wayland fd");
 		}
 
 		/* Input from stdin */
