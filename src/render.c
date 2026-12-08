@@ -15,6 +15,15 @@
 #include "wlr-foreign-toplevel-management-unstable-v1-client-protocol.h"
 
 static void
+reset_layout(PangoLayout *layout)
+{
+	pango_layout_set_width(layout, -1);
+	pango_layout_set_height(layout, 0);
+	pango_layout_set_ellipsize(layout, PANGO_ELLIPSIZE_NONE);
+	pango_layout_set_single_paragraph_mode(layout, FALSE);
+}
+
+static void
 draw_text_box(struct buffer_context *buf_ctx, struct face *face, int x, int width, int height,
 		int text_height)
 {
@@ -33,6 +42,9 @@ draw_workspaces(struct buffer_context *buf_ctx, struct labline_state *state)
 	if (wl_list_empty(&state->workspaces)) {
 		return 0;
 	}
+
+	reset_layout(buf_ctx->pango_layout);
+
 	pango_layout_set_width(buf_ctx->pango_layout, -1);
 
 	int text_width, text_height;
@@ -69,18 +81,16 @@ draw_status(struct buffer_context *buf_ctx, struct labline_state *state,
 		return state->width;
 	}
 
-	int min_allowed_x = MAX(state->width * 0.25, workspaces_offset + PADDING);
-	int max_width     = state->width - min_allowed_x;
+	reset_layout(buf_ctx->pango_layout);
 
-	if (max_width < state->width * 0.05) {
+	int wrap_width = MIN(state->width - workspaces_offset, state->width * 0.75) - 2*PADDING;
+
+	if (wrap_width < state->width * 0.1) {
 		warn("No space left for the statusline");
 		return state->width;
 	}
 
-	pango_layout_set_attributes(buf_ctx->pango_layout, NULL);
-
-	/* Hard wrap the status section at 75% of the panel width */
-	pango_layout_set_width(buf_ctx->pango_layout, max_width * PANGO_SCALE);
+	pango_layout_set_width(buf_ctx->pango_layout, wrap_width * PANGO_SCALE);
 	pango_layout_set_ellipsize(buf_ctx->pango_layout, PANGO_ELLIPSIZE_START);
 	pango_layout_set_wrap(buf_ctx->pango_layout, PANGO_WRAP_WORD_CHAR);
 	pango_layout_set_text(buf_ctx->pango_layout, state->statusline, -1);
@@ -102,6 +112,8 @@ static void
 draw_window(struct buffer_context *buf_ctx, struct labline_state *state,
 		int workspaces_offset, int status_offset)
 {
+	reset_layout(buf_ctx->pango_layout);
+
 	struct toplevel *toplevel = state->active_toplevel;
 
 	if (!toplevel) {
@@ -113,23 +125,21 @@ draw_window(struct buffer_context *buf_ctx, struct labline_state *state,
 		return;
 	}
 
-	if (workspaces_offset >= status_offset) {
+	if (workspaces_offset + 2*PADDING >= status_offset) {
 		warn("Overlap: workspaces_offset = %d, status_offset = %d", workspaces_offset,
 			status_offset);
 		return;
 	}
 
-	int text_width, text_height;
-	pango_layout_get_pixel_size(buf_ctx->pango_layout,
-		&text_width, &text_height);
 	int box_width = status_offset - workspaces_offset;
 
-	/* Hard wrap the window section to fit between ws and status */
-	pango_layout_set_attributes(buf_ctx->pango_layout, NULL);
 	pango_layout_set_width(buf_ctx->pango_layout, (box_width - 2 * PADDING) * PANGO_SCALE);
 	pango_layout_set_ellipsize(buf_ctx->pango_layout, PANGO_ELLIPSIZE_END);
 	pango_layout_set_wrap(buf_ctx->pango_layout, PANGO_WRAP_WORD_CHAR);
 	pango_layout_set_text(buf_ctx->pango_layout, toplevel->title, -1);
+
+	int text_width, text_height;
+	pango_layout_get_pixel_size(buf_ctx->pango_layout, &text_width, &text_height);
 
 	struct face *face = &state->faces.primary;
 
