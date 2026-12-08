@@ -77,7 +77,7 @@ static int
 draw_status(struct buffer_context *buf_ctx, struct labline_state *state,
 		int workspaces_offset)
 {
-	if (state->statusline[0] == '\0') {
+	if (!state->statusline || state->statusline[0] == '\0') {
 		return state->width;
 	}
 
