@@ -32,19 +32,25 @@ main(int argc, char **argv)
 				die("Couldn't dispatch pending events");
 			}
 		}
-		while (wl_display_flush(state->display) == -1) {
-			if (errno != EAGAIN) {
+
+		if (wl_display_flush(state->display) == -1) {
+			if (errno == EAGAIN) {
+				fds[1].events |= POLLOUT;
+			} else {
+				wl_display_cancel_read(state->display);
 				die("Wayland display disconnected or socket error");
 			}
+		} else {
+			fds[1].events &= ~POLLOUT;
 		}
 
 		int ret = poll(fds, 2, -1);
 		if (ret <= 0) {
 			wl_display_cancel_read(state->display);
-			if (ret == -1 && errno == EINTR) {
+			if (errno == EINTR) {
 				continue;
 			}
-			return 1;
+			die("poll");
 		}
 
 		/* Events from the Wayland fd */
